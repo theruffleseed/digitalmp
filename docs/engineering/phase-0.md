@@ -12,7 +12,9 @@ Establish a secure, maintainable application foundation before implementing civi
 - PostgreSQL local development service
 - Prisma 6 schema baseline and client singleton
 - Environment example containing local-only credentials
-- Basic repository contribution and data-handling guidance
+- Repository hygiene and contribution guidance
+- Node.js built-in test runner with project configuration/safeguard smoke tests
+- GitHub Actions validation workflow for pull requests and main
 
 ## Deliberately not included
 
@@ -27,11 +29,10 @@ Establish a secure, maintainable application foundation before implementing civi
 ## Remaining Phase 0 gates
 
 - Generate and commit a reproducible dependency lockfile.
-- Install dependencies and run lint, typecheck, build, and Prisma validation.
-- Add unit/integration/E2E test infrastructure and accessibility checks.
-- Add CI workflow with required checks.
-- Review dependency/security posture.
+- Run the CI workflow and fix any lint, typecheck, build, test, or Prisma failures.
+- Expand unit/integration/E2E and accessibility test coverage as application behaviour is introduced.
 - Configure and verify branch protection / rulesets for `main`.
+- Review dependency/security posture.
 - Confirm staging and private showcase hosting constraints.
 - Complete environment, backup, recovery, and operational runbooks.
 

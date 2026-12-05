@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test": "node --test",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate"
   },
