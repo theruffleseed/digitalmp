@@ -26,6 +26,9 @@ export default defineConfig({
     env: {
       ...responseStore.applicationWorker.env,
       DATABASE_URL: bindings.secret(),
+      NEON_AUTH_BASE_URL: bindings.secret(),
+      NEON_AUTH_COOKIE_SECRET: bindings.secret(),
+      PREVIEW_AUTH_EMAILS: bindings.secret(),
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
     },

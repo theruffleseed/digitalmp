@@ -49,7 +49,9 @@ Before persistent application data is introduced, confirm the backup owner, sche
 - [x] Verify a read-only Neon query through local Worker preview.
 - [x] Verify four concurrent Worker requests, each running three successful read-only Neon queries.
 - [ ] Owner confirms Neon project, region, role, and preview plan.
-- [ ] Configure private-preview authentication and an access list.
+- [x] Implement local Neon Auth sign-in, exact-email allowlist checks, and closed registration.
+- [ ] Configure the named reviewer list, cookie secret, and trusted preview origin.
+- [ ] Configure hosting-level access controls before opening a remote preview.
 - [ ] Agree backup and recovery expectations before persistent app data is introduced.
 - [ ] Obtain separate explicit approval before deployment.
 - [ ] No production environment, public launch, real-user pilot, or real citizen data is authorised.

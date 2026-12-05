@@ -36,6 +36,12 @@ Before any private preview is enabled:
 - Verify that logs do not contain secrets or unnecessary personal information.
 - Document how to disable the preview and revoke credentials.
 
+### Local application-side auth status
+
+The application includes a Neon Auth email sign-in route for the private showcase. Public registration and non-email sign-in methods are rejected, and email sign-in is limited to exact addresses in `PREVIEW_AUTH_EMAILS`. An empty list denies all sign-ins. Loopback-only local previews bypass the gate so the synthetic showcase remains easy to inspect; non-loopback requests require the auth URL, a 32+ character cookie secret, and a non-empty reviewer list, otherwise they fail closed. This app-side gate does not replace hosting access controls, HTTPS, or the release checks above.
+
+The application code is prepared, but the reviewer list, deployment secrets, trusted preview origin, hosting region, and platform access policy remain unconfigured. No preview is enabled by this change.
+
 A preview must not be opened until the owner explicitly approves the target environment and access list.
 
 ## Database backup and recovery baseline

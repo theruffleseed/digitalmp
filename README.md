@@ -1,6 +1,6 @@
-# Digital MP
+# Digital Constituency
 
-Digital MP is an independent, non-partisan civic participation platform. It is designed to help people raise constituency issues, deliberate, participate in transparent decision processes, and follow up on public commitments.
+Digital Constituency is an independent, non-partisan civic participation platform. It is designed to help people raise constituency issues, deliberate, participate in transparent decision processes, and follow up on public commitments.
 
 The initial product is a **private, synthetic-data showcase**. It is not an official government service, election system, voter register, or legally binding voting platform.
 
@@ -8,8 +8,8 @@ The initial product is a **private, synthetic-data showcase**. It is not an offi
 
 - Product requirements, democratic constitution, technical architecture, UI/UX specification, and implementation backlog: approved.
 - Engineering foundation: in progress.
-- Initial showcase constituency: N11 Batu Lintang, Sarawak.
-- Showcase data: synthetic only; fictional representatives and clearly labelled simulated activity.
+- Initial showcase constituency: P195 Bandar Kuching, Sarawak.
+- Showcase activity: synthetic only; public officeholder details are sourced and clearly separated from simulated activity.
 - Public launch, real citizen registration, production voting, and government integrations: not authorised.
 
 ## Technology
@@ -63,7 +63,7 @@ Versions are declared in `package.json`. Keep dependencies deliberately small an
 
 Open http://localhost:3000.
 
-The initial scaffold does not yet contain application authentication, citizen records, issue workflows, or voting functionality.
+The local issue agenda demonstration supports browsing, filtering, in-memory example submissions, reversible demo support toggles, and an offline electoral boundary map for P195 and its three DUN seats. Linked townhall, vote and mandate pages demonstrate structured discussion, a non-binding simulated choice and an accountability timeline with synthetic content; a transparency page labels public sources and demo limits. Selections and discussion activity are not saved or sent to a server.
 
 ## Quality checks
 
@@ -87,7 +87,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Non-negotiable safeguards
 
-- Use synthetic data only in development and showcase environments.
+- Use synthetic participation and activity data in development and showcase environments. Public officeholder information must be source-labelled and must not imply real actions or endorsement.
 - Never commit secrets, credentials, private keys, personal identity documents, or production data.
 - Do not connect to government systems or voter registers without explicit authorisation and legal review.
 - Simulated voting must be clearly labelled and must never be represented as a secure or binding election.
