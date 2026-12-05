@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 15
     env:
       DATABASE_URL: postgresql://digitalmp:digitalmp_ci_only@localhost:5432/digitalmp?schema=public
+      DATABASE_URL_UNPOOLED: postgresql://digitalmp:digitalmp_ci_only@localhost:5432/digitalmp?schema=public
 
     steps:
       - name: Check out repository
