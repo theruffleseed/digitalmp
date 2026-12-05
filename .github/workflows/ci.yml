@@ -19,6 +19,8 @@ jobs:
     name: Validate application
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://digitalmp:digitalmp_ci_only@localhost:5432/digitalmp?schema=public
 
     steps:
       - name: Check out repository
