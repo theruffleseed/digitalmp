@@ -34,3 +34,6 @@ next-env.d.ts
 !.vscode/extensions.json
 .idea
 .neon
+.vinext/
+.cloudflare/
+/src/generated/prisma/
