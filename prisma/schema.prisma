@@ -1,0 +1,559 @@
+generator client {
+  provider   = "prisma-client"
+  output     = "../src/generated/prisma"
+  runtime    = "workerd"
+  engineType = "client"
+}
+
+// Node runtime client for local Next.js development, seeding, and server actions.
+// The Cloudflare Worker path continues to use the workerd client above.
+generator client_node {
+  provider   = "prisma-client"
+  output     = "../src/generated/prisma-node"
+  runtime    = "nodejs"
+  engineType = "client"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum TenantLevel {
+  PARLIAMENT
+  DUN
+}
+
+enum IssueLevel {
+  COMMUNITY
+  DUN
+  PARLIAMENT
+}
+
+enum IssueCategory {
+  ROAD
+  DRAIN
+  LIGHT
+  WASTE
+  SAFETY
+  OTHER
+}
+
+enum IssueStatus {
+  COLLECTING
+  TOWNHALL_SCHEDULED
+  DELIBERATING
+  RESOLUTION_AGREED
+  SENT_TO_NEXT_LEVEL
+  ANSWERED
+  RESOLVED
+  ESCALATED
+  CLOSED
+}
+
+enum TownhallStatus {
+  PLANNED
+  COMPLETED
+  CANCELLED
+}
+
+enum ResponseStatus {
+  RECEIVED
+  CHECKING
+  ACTION_BEING_TAKEN
+  DONE
+  CANNOT_BE_DONE
+}
+
+enum EscalationReason {
+  TOWNHALL_DECISION
+  INACTION
+  SUPPORT_THRESHOLD
+  RESIDENT_APPEAL
+}
+
+enum NotificationChannel {
+  WHATSAPP
+  SMS
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum OfficeRole {
+  ADMIN
+  MODERATOR
+  RESPONDER
+}
+
+enum ModerationStatus {
+  VISIBLE
+  UNDER_REVIEW
+  HIDDEN
+}
+
+enum FlagStatus {
+  PENDING
+  UPHELD
+  DISMISSED
+}
+
+enum AppealStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Tenant {
+  id                  String      @id @default(cuid())
+  slug                String      @unique
+  name                String
+  officeName          String
+  level               TenantLevel
+  areaLabel           String
+  defaultLocale       String      @default("en")
+  languages           String[]    @default(["en"])
+  townhallThreshold   Int         @default(50)
+  escalationThreshold Int         @default(250)
+  escalationDays      Int         @default(30)
+  responseWorkingDays Int         @default(14)
+  phone               String?
+  whatsapp            String?
+  address             String?
+  officeHours         String?
+  neutralityLine      String?
+  electionFreezeStart DateTime?
+  electionFreezeEnd   DateTime?
+  demo                Boolean     @default(true)
+  settings            Json?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  areas         Area[]
+  residents     Resident[]
+  issues        Issue[]
+  townhalls     Townhall[]
+  responses     OfficeResponse[]
+  notifications Notification[]
+  officeUsers   OfficeUser[]
+  auditLogs     AuditLog[]
+  flags         IssueFlag[]
+  appeals       Appeal[]
+  comments      Comment[]
+  commentFlags  CommentFlag[]
+
+  @@index([slug])
+}
+
+model Area {
+  id        String   @id @default(cuid())
+  tenantId  String
+  code      String
+  name      String
+  shortName String
+  createdAt DateTime @default(now())
+
+  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  issues Issue[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+}
+
+model Resident {
+  id              String    @id @default(cuid())
+  phoneHash       String    @unique
+  phoneEncrypted  String?
+  locale          String    @default("en")
+  displayName     String?
+  primaryTenantId String?
+  verifiedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  primaryTenant Tenant?        @relation(fields: [primaryTenantId], references: [id], onDelete: SetNull)
+  issues        Issue[]        @relation("ReportedIssues")
+  supports      Support[]
+  sessions      Session[]
+  notifications Notification[]
+  townhallRsvps TownhallRsvp[]
+  proposals     Proposal[]
+  flags         IssueFlag[]
+  comments      Comment[]
+  commentFlags  CommentFlag[]
+
+  @@index([primaryTenantId])
+}
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  phoneHash  String
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+
+  @@index([phoneHash, createdAt])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  residentId String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@index([residentId])
+}
+
+model Issue {
+  id               String           @id @default(cuid())
+  tenantId         String
+  areaId           String
+  reportedById     String?
+  title            String
+  description      String           @db.Text
+  category         IssueCategory
+  status           IssueStatus      @default(COLLECTING)
+  level            IssueLevel       @default(COMMUNITY)
+  threshold        Int
+  supporterCount   Int              @default(0)
+  hasPhoto         Boolean          @default(false)
+  hasVoice         Boolean          @default(false)
+  photoUrl         String?
+  voiceUrl         String?
+  moderationStatus ModerationStatus @default(VISIBLE)
+  moderationNote   String?
+  moderatedAt      DateTime?
+  assisted         Boolean          @default(false)
+  assistedBy       String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  resolvedAt       DateTime?
+  closedAt         DateTime?
+
+  tenant        Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  area          Area             @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  reportedBy    Resident?        @relation("ReportedIssues", fields: [reportedById], references: [id], onDelete: SetNull)
+  supports      Support[]
+  townhalls     Townhall[]
+  responses     OfficeResponse[]
+  escalations   Escalation[]
+  notifications Notification[]
+  resolutions   Resolution[]
+  flags         IssueFlag[]
+  appeals       Appeal[]
+  comments      Comment[]
+
+  @@index([tenantId, status])
+  @@index([moderationStatus])
+  @@index([tenantId, areaId])
+  @@index([tenantId, createdAt])
+}
+
+model Support {
+  id         String   @id @default(cuid())
+  issueId    String
+  residentId String
+  createdAt  DateTime @default(now())
+
+  issue    Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@unique([issueId, residentId])
+  @@index([residentId])
+  @@index([issueId])
+}
+
+model Townhall {
+  id                String         @id @default(cuid())
+  tenantId          String
+  issueId           String
+  status            TownhallStatus @default(PLANNED)
+  date              DateTime?
+  timeLabel         String?
+  venue             String?
+  address           String?
+  agenda            String?        @db.Text
+  minutes           String?        @db.Text
+  resolutionSummary String?        @db.Text
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  tenant      Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  issue       Issue          @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  rsvps       TownhallRsvp[]
+  proposals   Proposal[]
+  resolutions Resolution[]
+
+  @@index([tenantId, date])
+  @@index([issueId])
+}
+
+model TownhallRsvp {
+  id         String   @id @default(cuid())
+  townhallId String
+  residentId String
+  attending  Boolean  @default(true)
+  viewText   String?  @db.Text
+  createdAt  DateTime @default(now())
+
+  townhall Townhall @relation(fields: [townhallId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+
+  @@unique([townhallId, residentId])
+  @@index([residentId])
+}
+
+model Proposal {
+  id         String   @id @default(cuid())
+  townhallId String
+  residentId String?
+  text       String   @db.Text
+  agreed     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  townhall Townhall  @relation(fields: [townhallId], references: [id], onDelete: Cascade)
+  resident Resident? @relation(fields: [residentId], references: [id], onDelete: SetNull)
+
+  @@index([townhallId])
+}
+
+model Resolution {
+  id          String    @id @default(cuid())
+  issueId     String    @unique
+  townhallId  String?
+  summary     String    @db.Text
+  owner       String?
+  agreedAt    DateTime  @default(now())
+  nextCheckAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  issue    Issue     @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  townhall Townhall? @relation(fields: [townhallId], references: [id], onDelete: SetNull)
+
+  @@index([townhallId])
+}
+
+model OfficeResponse {
+  id            String         @id @default(cuid())
+  tenantId      String
+  issueId       String
+  officeName    String
+  status        ResponseStatus
+  summary       String         @db.Text
+  agency        String?
+  nextCheck     String?
+  attachmentUrl String?
+  dueAt         DateTime?
+  publishedAt   DateTime       @default(now())
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  issue   Issue          @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  replies RightOfReply[]
+  appeals Appeal[]
+
+  @@index([tenantId, publishedAt])
+  @@index([issueId])
+}
+
+model RightOfReply {
+  id          String   @id @default(cuid())
+  responseId  String
+  officeName  String
+  text        String   @db.Text
+  publishedAt DateTime @default(now())
+
+  response OfficeResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+
+  @@index([responseId])
+}
+
+model Escalation {
+  id        String           @id @default(cuid())
+  issueId   String
+  fromLevel IssueLevel
+  toLevel   IssueLevel
+  reason    EscalationReason
+  note      String?
+  createdAt DateTime         @default(now())
+
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([issueId])
+}
+
+model Notification {
+  id            String              @id @default(cuid())
+  tenantId      String
+  residentId    String
+  issueId       String?
+  channel       NotificationChannel
+  template      String
+  status        NotificationStatus  @default(PENDING)
+  scheduledAt   DateTime            @default(now())
+  sentAt        DateTime?
+  readAt        DateTime?
+  failureReason String?
+  createdAt     DateTime            @default(now())
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  issue    Issue?   @relation(fields: [issueId], references: [id], onDelete: SetNull)
+
+  @@index([residentId, status])
+  @@index([tenantId, status])
+}
+
+model OfficeUser {
+  id        String     @id @default(cuid())
+  tenantId  String
+  email     String     @unique
+  name      String
+  role      OfficeRole @default(RESPONDER)
+  createdAt DateTime   @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String
+  actorType  String
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+}
+
+model IssueFlag {
+  id             String     @id @default(cuid())
+  tenantId       String
+  issueId        String
+  residentId     String?
+  reason         String
+  details        String?    @db.Text
+  status         FlagStatus @default(PENDING)
+  createdAt      DateTime   @default(now())
+  resolvedAt     DateTime?
+  resolvedBy     String?
+  resolutionNote String?    @db.Text
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  issue    Issue     @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  resident Resident? @relation(fields: [residentId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+  @@index([issueId])
+}
+
+model Appeal {
+  id             String       @id @default(cuid())
+  tenantId       String
+  issueId        String?
+  responseId     String?
+  submittedBy    String?
+  reason         String       @db.Text
+  status         AppealStatus @default(PENDING)
+  createdAt      DateTime     @default(now())
+  resolvedAt     DateTime?
+  resolvedBy     String?
+  resolutionNote String?      @db.Text
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  issue    Issue?          @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  response OfficeResponse? @relation(fields: [responseId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+  @@index([issueId])
+}
+
+model StewardUser {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  createdAt DateTime @default(now())
+}
+
+model TenantApplication {
+  id          String            @id @default(cuid())
+  officeName  String
+  contactName String
+  email       String
+  phone       String
+  area        String
+  level       TenantLevel
+  party       String?
+  message     String?           @db.Text
+  status      ApplicationStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+  reviewedAt  DateTime?
+  reviewedBy  String?
+  reviewNote  String?           @db.Text
+
+  @@index([status, createdAt])
+}
+
+model Comment {
+  id               String           @id @default(cuid())
+  tenantId         String
+  issueId          String
+  residentId       String?
+  body             String           @db.Text
+  moderationStatus ModerationStatus @default(VISIBLE)
+  moderationNote   String?
+  moderatedAt      DateTime?
+  createdAt        DateTime         @default(now())
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  issue    Issue         @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  resident Resident?     @relation(fields: [residentId], references: [id], onDelete: SetNull)
+  flags    CommentFlag[]
+
+  @@index([tenantId, issueId, moderationStatus])
+  @@index([issueId, createdAt])
+}
+
+model CommentFlag {
+  id             String     @id @default(cuid())
+  tenantId       String
+  commentId      String
+  residentId     String?
+  reason         String
+  status         FlagStatus @default(PENDING)
+  createdAt      DateTime   @default(now())
+  resolvedAt     DateTime?
+  resolvedBy     String?
+  resolutionNote String?
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  comment  Comment   @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  resident Resident? @relation(fields: [residentId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status])
+  @@index([commentId])
+}
