@@ -15,6 +15,33 @@ This is a local development direction, not deployment approval. Use synthetic da
 - Hyperdrive supports Neon, but uses a separate PostgreSQL wire-protocol path. Prisma’s Cloudflare Hyperdrive guidance uses a TCP driver and its matching adapter. Adopting Hyperdrive would mean changing the driver, Worker binding, and Prisma adapter, then verifying that path separately.
 - Local development can continue using Docker PostgreSQL. The Worker uses Neon through its pooled connection string.
 
+## Runtime clients (December 2026)
+
+The schema generates two Prisma clients:
+
+- `src/generated/prisma` — `workerd` runtime client for the Cloudflare Worker path.
+- `src/generated/prisma-node` — Node runtime client for local Next.js and seed scripts.
+
+`src/lib/db.ts` selects the correct client at runtime:
+
+- Node: `WebSocketPair` is undefined → nodejs client.
+- Cloudflare Worker/vinext: `WebSocketPair` exists → workerd client.
+
+Verified locally:
+
+- `npm run build:vinext` passes.
+- `npm run start:vinext` serves `/p195` with real Neon data (37/50, seeded issues).
+- The previous failure (`Wasm code generation disallowed by embedder`) is resolved by using the workerd client in the Worker bundle.
+
+Still verify before a preview:
+
+- write actions (report, support, OTP) under the Worker runtime;
+- phone encryption/decryption under workerd Web Crypto;
+- notification dispatch endpoint under the Worker;
+- concurrent Worker requests and connection lifecycle.
+
+Do not deploy to Workers without those checks and the separate approval gates in this document.
+
 ## Connections and secrets
 
 - `DATABASE_URL`: Neon pooled connection string used by the Worker and Prisma Client.

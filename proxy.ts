@@ -17,7 +17,7 @@ export default async function proxy(request: NextRequest) {
 
   return auth.middleware({
     loginUrl: "/auth/sign-in",
-    publicRoutes: ["/auth/sign-in"],
+    publicRoutes: ["/auth/sign-in", "/api/notifications/dispatch"],
   })(request);
 }
 

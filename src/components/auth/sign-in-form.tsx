@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-export default function SignInForm() {
+export default function SignInForm({ redirectTo = "/" }: { redirectTo?: string }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -21,7 +21,7 @@ export default function SignInForm() {
         email: String(form.get("email") ?? "").trim(),
         password: String(form.get("password") ?? ""),
       });
-      router.replace("/");
+      router.replace(redirectTo);
       router.refresh();
     } catch {
       setError("Sign-in failed. Check your details or contact the preview owner.");

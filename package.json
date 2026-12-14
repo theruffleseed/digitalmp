@@ -15,6 +15,8 @@
     "test": "node --test",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
+    "db:seed": "node --env-file=.env.local --import tsx prisma/seed.ts",
+    "i18n:review": "node --import tsx scripts/export-i18n-review.ts",
     "dev:vinext": "vite dev --port 3001",
     "build:vinext": "vite build",
     "start:vinext": "vite preview",
@@ -48,6 +50,7 @@
     "eslint-config-next": "^16.0.0",
     "prisma": "^6.19.3",
     "tailwindcss": "^4.1.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.0",
     "vite": "^8.3.0"
   },
