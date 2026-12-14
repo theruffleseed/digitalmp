@@ -38,3 +38,8 @@ next-env.d.ts
 .cloudflare/
 /src/generated/prisma/
 /src/generated/prisma-node/
+
+# Vercel
+.vercel
+.vercel
+.env*

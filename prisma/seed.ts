@@ -61,9 +61,7 @@ async function main() {
       phone: "+6082 000 000",
       whatsapp: "6082000000",
       address: "P195 Bandar Kuching Constituency Office, Kuching, Sarawak",
-      officeHours: "Monday to Friday, 9:00 am â€“ 5:00 pm",
-      neutralityLine:
-        "Independent platform. Operated with the P195 Bandar Kuching Constituency Office. Not an election.",
+      officeHours: "Monday to Friday, 9:00 am – 5:00 pm",
       demo: true,
       settings: { seed: "p195-v1" },
     },
